@@ -2,6 +2,7 @@
 
 # Local development folder (not tracked in git)
 local/
+/config/database.yml
 
 # IDE-specific files
 .idea/

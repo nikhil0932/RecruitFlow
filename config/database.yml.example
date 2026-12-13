@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    # Shared by the default and test profiles.
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}

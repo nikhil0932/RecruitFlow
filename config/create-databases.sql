@@ -1,0 +1,2 @@
+CREATE DATABASE IF NOT EXISTS recruit_flow;
+CREATE DATABASE IF NOT EXISTS recruit_flow_test;

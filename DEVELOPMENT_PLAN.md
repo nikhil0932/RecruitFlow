@@ -21,11 +21,11 @@
 5. Short AI usage document
 
 ### Technology Stack Chosen
-- **Language**: Java 25
-- **Framework**: Spring Boot 4.x
-- **Build Tool**: Maven
-- **Database**: MySQL 8.0 (persistent database server)
-- **ORM**: JPA/Hibernate
+- **Language**: Java 25 LTS (current stable, released Sep 2025)
+- **Framework**: Spring Boot 4.0.10 (current stable, released Nov 2026)
+- **Build Tool**: Maven 3.9.6 (current stable)
+- **Database**: MySQL 8.0.46 (installed on system)
+- **ORM**: JPA/Hibernate (included in Spring Boot)
 - **API**: REST (HTTP)
 - **Testing**: JUnit 5 + Mockito (with H2 for test database)
-- **Logging**: SLF4J + Logback
+- **Logging**: SLF4J + Logback (included in Spring Boot)
