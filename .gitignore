@@ -1,0 +1,65 @@
+# Git ignore file for RecruitFlow
+
+# Local development folder (not tracked in git)
+local/
+
+# IDE-specific files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Maven build artifacts
+target/
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Maven-specific
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Spring Boot
+*.log
+*.pid
+*.pid.lock
+
+# H2 Database
+*.mv.db
+*.trace.db
+
+# IDE
+.project
+.classpath
+.settings/
+*.iml
+
+# OS-specific
+Thumbs.db
+.DS_Store
+
+# Node (if added later)
+node_modules/
+npm-debug.log
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE run configurations
+.run/
