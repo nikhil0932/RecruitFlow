@@ -182,7 +182,7 @@ candidates (1) ──┬─── (1) candidate_preferences
 
 ### candidates
 ```
-id, full_name, email, phone, gender, profile_picture_url
+id, version, full_name, email, phone, gender, profile_picture_url
 email_verified, phone_verified, willing_to_work
 current_company, current_designation, current_location
 current_salary, current_industry

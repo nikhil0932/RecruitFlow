@@ -10,8 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,6 +30,9 @@ class CandidateMySqlTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @Test
     void persistsAndUpdatesCandidateInMySqlTestDatabase() {
@@ -51,5 +59,41 @@ class CandidateMySqlTest {
         repository.deleteById(id);
         repository.flush();
         assertTrue(repository.findById(id).isEmpty());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentUpdatesAndDeletesCannotOverwriteANewerCommit() {
+        Candidate candidate = new Candidate();
+        candidate.setFullName("Concurrent Example");
+        candidate.setEmail(UUID.randomUUID() + "@example.com");
+        candidate.setPhone("+12025550104");
+        Long id = repository.saveAndFlush(candidate).getId();
+        TransactionTemplate first = new TransactionTemplate(transactionManager);
+        TransactionTemplate second = new TransactionTemplate(transactionManager);
+        second.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        try {
+            for (boolean deleting : new boolean[] {false, true}) {
+                String winner = deleting ? "Concurrent delete winner" : "Concurrent update winner";
+                assertThrows(OptimisticLockingFailureException.class, () ->
+                        first.executeWithoutResult(status -> {
+                            Candidate stale = repository.findById(id).orElseThrow();
+                            second.executeWithoutResult(other -> {
+                                Candidate latest = repository.findById(id).orElseThrow();
+                                latest.setFullName(winner);
+                                repository.flush();
+                            });
+                            if (deleting) {
+                                repository.delete(stale);
+                            } else {
+                                stale.setFullName("Stale edit");
+                            }
+                            repository.flush();
+                        }));
+                assertEquals(winner, repository.findById(id).orElseThrow().getFullName());
+            }
+        } finally {
+            repository.deleteById(id);
+        }
     }
 }

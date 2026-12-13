@@ -1,21 +1,24 @@
 package com.recruit.controller;
 
 import java.net.URI;
-import java.util.List;
 
-import com.recruit.model.Candidate;
+import com.recruit.dto.CandidatePageResponse;
+import com.recruit.dto.CandidateRequest;
+import com.recruit.dto.CandidateResponse;
 import com.recruit.service.CandidateService;
-import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tools.jackson.databind.node.ObjectNode;
 
 @RestController
 @RequestMapping("/candidates")
@@ -27,31 +30,37 @@ public class CandidateController {
     }
 
     @GetMapping
-    public List<Candidate> list() {
-        return service.list();
+    public CandidatePageResponse list(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return service.list(page, size);
     }
 
     @GetMapping("/{id}")
-    public Candidate get(@PathVariable Long id) {
+    public CandidateResponse get(@PathVariable Long id) {
         return service.get(id);
     }
 
     @PostMapping
-    public ResponseEntity<Candidate> create(@Valid @RequestBody Candidate candidate) {
-        Candidate saved = service.create(candidate);
+    public ResponseEntity<CandidateResponse> create(@RequestBody CandidateRequest candidate) {
+        CandidateResponse saved = service.create(candidate);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(saved.getId()).toUri();
+                .path("/{id}").buildAndExpand(saved.id()).toUri();
         return ResponseEntity.created(location).body(saved);
     }
 
     @PutMapping("/{id}")
-    public Candidate update(@PathVariable Long id, @Valid @RequestBody Candidate candidate) {
+    public CandidateResponse update(@PathVariable Long id, @RequestBody CandidateRequest candidate) {
         return service.update(id, candidate);
     }
 
+    @PatchMapping(value = "/{id}", consumes = {"application/json", "application/merge-patch+json"})
+    public CandidateResponse patch(@PathVariable Long id, @RequestBody ObjectNode changes) {
+        return service.patch(id, changes);
+    }
+
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, @RequestParam Long version) {
+        service.delete(id, version);
         return ResponseEntity.noContent().build();
     }
 }
