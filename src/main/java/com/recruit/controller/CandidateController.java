@@ -8,6 +8,7 @@ import com.recruit.dto.CandidateRequest;
 import com.recruit.dto.CandidateResponse;
 import com.recruit.service.CandidateService;
 import com.recruit.service.CandidateProfileService;
+import com.recruit.service.CandidateProfileWriteService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,10 +28,12 @@ import tools.jackson.databind.node.ObjectNode;
 public class CandidateController {
     private final CandidateService service;
     private final CandidateProfileService profiles;
+    private final CandidateProfileWriteService profileWrites;
 
-    public CandidateController(CandidateService service, CandidateProfileService profiles) {
+    public CandidateController(CandidateService service, CandidateProfileService profiles, CandidateProfileWriteService profileWrites) {
         this.service = service;
         this.profiles = profiles;
+        this.profileWrites = profileWrites;
     }
 
     @GetMapping
@@ -47,6 +50,19 @@ public class CandidateController {
     @GetMapping("/{id}/profile")
     public CandidateProfileResponse profile(@PathVariable Long id) {
         return profiles.get(id);
+    }
+
+    @PostMapping("/profile")
+    public ResponseEntity<CandidateProfileResponse> createProfile(@RequestBody ObjectNode document) {
+        CandidateProfileResponse saved = profileWrites.create(document);
+        URI location = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/v1/candidates/{id}/profile").buildAndExpand(saved.candidate().id()).toUri();
+        return ResponseEntity.created(location).body(saved);
+    }
+
+    @PatchMapping(value = "/{id}/profile", consumes = {"application/json", "application/merge-patch+json"})
+    public CandidateProfileResponse patchProfile(@PathVariable Long id, @RequestBody ObjectNode document) {
+        return profileWrites.patch(id, document);
     }
 
     @PostMapping

@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.UUID;
+import java.util.ArrayList;
 import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -40,6 +41,7 @@ class CandidateProfileApiTest {
 
     private long candidateId;
     private long otherCandidateId;
+    private final java.util.List<Long> createdProfileIds = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -50,6 +52,8 @@ class CandidateProfileApiTest {
     @AfterEach
     void cleanUp() {
         candidates.deleteAllById(java.util.List.of(candidateId, otherCandidateId));
+        candidates.deleteAllById(createdProfileIds);
+        createdProfileIds.clear();
     }
 
     static Stream<Arguments> resources() {
@@ -239,6 +243,109 @@ class CandidateProfileApiTest {
             }
         }
         assertEquals(404, request("GET", "/api/v1/candidates/999999999/profile", null).statusCode());
+    }
+
+    @org.junit.jupiter.api.Test
+    void createsAndMergesCompleteProfile() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        var created = request("POST", "/api/v1/candidates/profile", """
+                {"fullName":"Complete Candidate","email":"%s","phone":"+12025550123",
+                 "preferences":[{"preferredRoles":"Developer"}],
+                 "locations":[{"locationName":"London"}],
+                 "experience":[{"companyName":"Company","designation":"Developer","startDate":"2020-01-01"}],
+                 "education":[{"institutionName":"University","degree":"BSc"}],
+                 "skills":[{"skillName":"Java"}],"languages":[{"languageName":"English"}],
+                 "recognitions":[{"title":"Certificate"}],
+                 "onlineProfiles":[{"platformName":"GitHub","profileUrl":"https://example.com"}],
+                 "attachments":[{"fileName":"resume.pdf","fileUrl":"https://example.com/resume.pdf"}],
+                 "recommendations":[{"recommendationText":"Great colleague"}]}
+                """.formatted(email));
+        assertEquals(201, created.statusCode(), created.body());
+        JsonNode profile = json.readTree(created.body());
+        long id = profile.path("id").asLong();
+        createdProfileIds.add(id);
+        String base = "/api/v1/candidates/" + id;
+        assertTrue(created.headers().firstValue("Location").orElseThrow().endsWith(base + "/profile"));
+        assertEquals("Complete Candidate", profile.path("fullName").asText());
+        for (String field : new String[] {"preferences", "locations", "experience", "education", "skills",
+                "languages", "recognitions", "onlineProfiles", "attachments", "recommendations"}) {
+            assertEquals(1, profile.path(field).size(), field);
+        }
+        assertEquals(profile, json.readTree(request("GET", base + "/profile", null).body()));
+        long skillId = profile.path("skills").get(0).path("id").asLong();
+        var updated = request("PATCH", base + "/profile", """
+                {"version":%d,"fullName":"Updated Candidate",
+                 "skills":[{"id":%d,"proficiencyLevel":"Expert"},{"skillName":"Spring"}],
+                 "languages":[]}
+                """.formatted(profile.path("version").asLong(), skillId));
+        assertEquals(200, updated.statusCode(), updated.body());
+        JsonNode result = json.readTree(updated.body());
+        assertEquals("Updated Candidate", result.path("fullName").asText());
+        assertEquals(2, result.path("skills").size());
+        assertEquals("Java", result.path("skills").get(0).path("skillName").asText());
+        assertEquals("Expert", result.path("skills").get(0).path("proficiencyLevel").asText());
+        assertEquals("Spring", result.path("skills").get(1).path("skillName").asText());
+        assertEquals(1, result.path("languages").size());
+        assertEquals(1, result.path("attachments").size());
+    }
+
+    @org.junit.jupiter.api.Test
+    void profileWritesRollBackAndRejectInvalidOrForeignChildren() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        String newCandidate = "{\"fullName\":\"Rollback\",\"email\":\"" + email + "\",\"phone\":\"+12025550123\",";
+        assertEquals(400, request("POST", "/api/v1/candidates/profile",
+                newCandidate + "\"skills\":[{\"skillName\":\"Java\"}],\"languages\":[{\"languageName\":\"\"}]}").statusCode());
+        assertFalse(candidates.existsByEmailIgnoreCase(email));
+        assertEquals(400, request("POST", "/api/v1/candidates/profile",
+                newCandidate + "\"skills\":[{\"id\":1,\"skillName\":\"Java\"}]}").statusCode());
+        assertEquals(400, request("POST", "/api/v1/candidates/profile",
+                newCandidate + "\"skills\":[{\"skillName\":\"Java\",\"candidateId\":1}]}").statusCode());
+        assertEquals(400, request("POST", "/api/v1/candidates/profile",
+                newCandidate + "\"skills\":[null]}").statusCode());
+        assertFalse(candidates.existsByEmailIgnoreCase(email));
+
+        String base = "/api/v1/candidates/" + candidateId;
+        var skill = request("POST", base + "/skills", "{\"skillName\":\"Java\"}");
+        long skillId = json.readTree(skill.body()).path("id").asLong();
+        var foreign = request("POST", "/api/v1/candidates/" + otherCandidateId + "/skills", "{\"skillName\":\"Foreign\"}");
+        long foreignId = json.readTree(foreign.body()).path("id").asLong();
+        long version = candidates.findById(candidateId).orElseThrow().getVersion();
+        assertEquals(400, request("PATCH", base + "/profile", "{\"skills\":[]}").statusCode());
+        assertEquals(409, request("PATCH", base + "/profile", "{\"version\":" + (version + 1) + "}").statusCode());
+        assertEquals(400, request("PATCH", base + "/profile", "{\"version\":" + version + ",\"skills\":null}").statusCode());
+        assertEquals(400, request("PATCH", base + "/profile", "{\"version\":" + version + ",\"skills\":[{\"id\":null}]}").statusCode());
+        assertEquals(400, request("PATCH", base + "/profile", "{\"version\":" + version + ",\"skills\":[{\"id\":1.5}]}").statusCode());
+        var failed = request("PATCH", base + "/profile", """
+                {"version":%d,"fullName":"Must Roll Back",
+                 "skills":[{"id":%d,"skillName":"Changed"},{"id":%d,"skillName":"Forbidden"}]}
+                """.formatted(version, skillId, foreignId));
+        assertEquals(404, failed.statusCode(), failed.body());
+        JsonNode result = json.readTree(request("GET", base + "/profile", null).body());
+        assertEquals("Profile Test", result.path("fullName").asText());
+        assertEquals(version, result.path("version").asLong());
+        assertEquals("Java", result.path("skills").get(0).path("skillName").asText());
+    }
+
+    static Stream<Arguments> profileWriteResources() {
+        return Stream.concat(resources(), Stream.of(
+                Arguments.of("skills", "{\"skillName\":\"Java\"}", "skillName", "Spring"),
+                Arguments.of("languages", "{\"languageName\":\"English\"}", "languageName", "French")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("profileWriteResources")
+    void profilePatchUpdatesEachChildType(String resource, String body, String changedField, String value) throws Exception {
+        String base = "/api/v1/candidates/" + candidateId;
+        var created = request("POST", base + "/" + resource, body);
+        assertEquals(201, created.statusCode(), created.body());
+        long childId = json.readTree(created.body()).path("id").asLong();
+        long version = candidates.findById(candidateId).orElseThrow().getVersion();
+        String field = resource.equals("online-profiles") ? "onlineProfiles" : resource;
+        var response = request("PATCH", base + "/profile",
+                "{\"version\":" + version + ",\"" + field + "\":[{\"id\":" + childId
+                        + ",\"" + changedField + "\":\"" + value + "\"}]}");
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(value, json.readTree(response.body()).path(field).get(0).path(changedField).asText());
     }
 
     private long createCandidate() {

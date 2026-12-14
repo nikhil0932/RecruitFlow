@@ -137,6 +137,34 @@
           }
         },
         {
+          "name": "Create full candidate profile",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Profile\",\n  \"email\": \"{{sampleEmail}}\",\n  \"phone\": \"+12025550123\",\n  \"skills\": [{\"skillName\": \"Java\"}],\n  \"languages\": [{\"languageName\": \"English\"}]\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/v1/candidates/profile",
+            "description": "Set sampleEmail to a unique email. Creates the candidate and optional related arrays atomically. Save the returned id, version and child ids manually."
+          }
+        },
+        {
+          "name": "Update full candidate profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/merge-patch+json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{candidateVersion}},\n  \"fullName\": \"Updated Profile\",\n  \"skills\": [{\"id\": {{skillId}}, \"proficiencyLevel\": \"Expert\"}, {\"skillName\": \"Spring\"}]\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/profile",
+            "description": "Set candidateId, candidateVersion and skillId first. Each child with an id is updated; each without an id is created. Omitted children are retained, even for an empty array. Use the individual delete endpoints to remove children. Save the returned candidate version for subsequent updates; child records have no version."
+          }
+        },
+        {
           "name": "3. Replace candidate (PUT)",
           "request": {
             "method": "PUT",
