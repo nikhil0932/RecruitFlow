@@ -3,6 +3,7 @@ package com.recruit.service;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.ArrayList;
+import java.util.List;
 
 import com.recruit.dto.CandidatePageResponse;
 import com.recruit.dto.CandidateRequest;
@@ -48,7 +49,8 @@ public class CandidateService {
     public CandidatePageResponse search(CandidateSearchCriteria filters, int page, int size) {
         PageRequest pageRequest = pageRequest(page, size);
         String keyword = searchText(filters.q(), "q");
-        String skill = searchText(filters.skill(), "skill");
+        List<String> skills = filters.skills() == null ? List.of()
+                : filters.skills().stream().map(skill -> searchText(skill, "skill")).distinct().toList();
         String location = searchText(filters.location(), "location");
         String preferredRole = searchText(filters.preferredRole(), "preferredRole");
         if ((filters.minExperience() != null && filters.minExperience() < 0)
@@ -82,7 +84,7 @@ public class CandidateService {
             if (filters.maxNoticePeriod() != null) {
                 conditions.add(builder.lessThanOrEqualTo(root.get("noticePeriodDays"), filters.maxNoticePeriod()));
             }
-            if (skill != null) {
+            for (String skill : skills) {
                 var matchingSkills = query.subquery(Long.class);
                 var skillRoot = matchingSkills.from(CandidateSkill.class);
                 matchingSkills.select(skillRoot.get("id")).where(

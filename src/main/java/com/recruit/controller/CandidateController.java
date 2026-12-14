@@ -11,6 +11,7 @@ import com.recruit.service.CandidateService;
 import com.recruit.service.CandidateProfileService;
 import com.recruit.service.CandidateProfileWriteService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -45,11 +46,11 @@ public class CandidateController {
 
     @GetMapping("/search")
     public CandidatePageResponse search(@RequestParam(required = false) String q,
-            @RequestParam(required = false) String skill, @RequestParam(required = false) String location,
+            @RequestParam MultiValueMap<String, String> parameters, @RequestParam(required = false) String location,
             @RequestParam(required = false) Integer minExperience, @RequestParam(required = false) Integer maxExperience,
             @RequestParam(required = false) String preferredRole, @RequestParam(required = false) Integer maxNoticePeriod,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.search(new CandidateSearchCriteria(q, skill, location, minExperience, maxExperience,
+        return service.search(new CandidateSearchCriteria(q, parameters.get("skill"), location, minExperience, maxExperience,
                 preferredRole, maxNoticePeriod), page, size);
     }
 

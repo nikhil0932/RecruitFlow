@@ -236,6 +236,39 @@ class CandidateApiTest {
         }
     }
 
+    @Test
+    void searchesForAllRepeatedSkillsWithoutDuplicateCandidates() throws Exception {
+        JsonNode first = createSearchCandidate("""
+                {"fullName":"Both One","email":"both1@example.com","phone":"+12025550101",
+                 "currentLocation":"London","skills":[{"skillName":"Java"},{"skillName":"JAVA"},
+                 {"skillName":"Spring"},{"skillName":"C,C++"}]}
+                """);
+        createSearchCandidate("""
+                {"fullName":"Java Only","email":"java@example.com","phone":"+12025550101",
+                 "currentLocation":"London","skills":[{"skillName":"Java"}]}
+                """);
+        JsonNode second = createSearchCandidate("""
+                {"fullName":"Both Two","email":"both2@example.com","phone":"+12025550101",
+                 "currentLocation":"York","skills":[{"skillName":"Spring"},{"skillName":"java"}]}
+                """);
+        createSearchCandidate("""
+                {"fullName":"Spring Only","email":"spring@example.com","phone":"+12025550101",
+                 "currentLocation":"London","skills":[{"skillName":"Spring"}]}
+                """);
+
+        JsonNode page1 = search("/search?skill=JAVA&skill=spring&page=0&size=1");
+        JsonNode page2 = search("/search?skill=JAVA&skill=spring&page=1&size=1");
+        assertEquals(2, page1.path("totalElements").asInt());
+        assertEquals(2, page1.path("totalPages").asInt());
+        assertEquals(first.path("id"), page1.path("items").get(0).path("id"));
+        assertEquals(second.path("id"), page2.path("items").get(0).path("id"));
+        assertEquals(1, search("/search?skill=Java&skill=Spring&location=London").path("totalElements").asInt());
+        assertEquals(2, search("/search?skill=Java&skill=java&skill=Spring").path("totalElements").asInt());
+        assertEquals(0, search("/search?skill=Java&skill=Missing").path("totalElements").asInt());
+        assertEquals(1, search("/search?skill=C%2CC%2B%2B").path("totalElements").asInt());
+        assertEquals(400, request("GET", "/search?skill=Java&skill=%20", null).statusCode());
+    }
+
     private JsonNode createSearchCandidate(String body) throws Exception {
         var response = request("POST", "/profile", body);
         assertEquals(201, response.statusCode(), response.body());
