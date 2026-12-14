@@ -2,6 +2,8 @@ package com.recruit;
 
 import com.recruit.config.DevelopmentCandidateSeeder;
 import com.recruit.repository.CandidateRepository;
+import com.recruit.repository.CandidateLanguageRepository;
+import com.recruit.repository.CandidateSkillRepository;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class CandidateSeedTest {
     @Autowired
     private CandidateRepository repository;
+
+    @Autowired
+    private CandidateLanguageRepository languages;
+
+    @Autowired
+    private CandidateSkillRepository skills;
 
     @Autowired
     private DevelopmentCandidateSeeder seeder;
@@ -67,5 +75,37 @@ class CandidateSeedTest {
         seeder.run(new DefaultApplicationArguments());
         assertEquals(2, repository.count());
         assertTrue(repository.existsByEmailIgnoreCase(existing.getEmail()));
+    }
+
+    @Test
+    void seedsMeaningfulLanguagesWithoutOverwritingEditsOrDuplicatingThem() {
+        var ada = repository.findByEmailIgnoreCase("ada@example.com").orElseThrow();
+        var sam = repository.findByEmailIgnoreCase("sam@example.com").orElseThrow();
+        assertTrue(languages.existsByCandidateIdAndLanguageNameIgnoreCase(ada.getId(), "English"));
+        assertTrue(languages.existsByCandidateIdAndLanguageNameIgnoreCase(sam.getId(), "Spanish"));
+        assertEquals(4, languages.count());
+        var language = languages.findByCandidateIdOrderByIdAsc(ada.getId())
+                .stream().filter(item -> item.getLanguageName().equals("English")).findFirst().orElseThrow();
+        language.setProficiencyLevel("Fluent");
+        languages.saveAndFlush(language);
+        seeder.run(new DefaultApplicationArguments());
+        assertEquals(4, languages.count());
+        assertEquals("Fluent", languages.findById(language.getId()).orElseThrow().getProficiencyLevel());
+    }
+
+    @Test
+    void seedsSkillsIdempotentlyWithoutOverwritingEdits() {
+        var ada = repository.findByEmailIgnoreCase("ada@example.com").orElseThrow();
+        var sam = repository.findByEmailIgnoreCase("sam@example.com").orElseThrow();
+        assertTrue(skills.existsByCandidateIdAndSkillNameIgnoreCase(ada.getId(), "Java"));
+        assertTrue(skills.existsByCandidateIdAndSkillNameIgnoreCase(sam.getId(), "JUnit"));
+        assertEquals(4, skills.count());
+        var skill = skills.findByCandidateIdOrderByIdAsc(ada.getId())
+                .stream().filter(item -> item.getSkillName().equals("Java")).findFirst().orElseThrow();
+        skill.setProficiencyLevel("Expert");
+        skills.saveAndFlush(skill);
+        seeder.run(new DefaultApplicationArguments());
+        assertEquals(4, skills.count());
+        assertEquals("Expert", skills.findById(skill.getId()).orElseThrow().getProficiencyLevel());
     }
 }

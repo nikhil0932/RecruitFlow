@@ -21,7 +21,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import tools.jackson.databind.node.ObjectNode;
 
 @RestController
-@RequestMapping("/candidates")
+@RequestMapping("/v1/candidates")
 public class CandidateController {
     private final CandidateService service;
 

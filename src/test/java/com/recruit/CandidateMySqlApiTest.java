@@ -9,7 +9,7 @@ import org.springframework.test.context.TestPropertySource;
         "spring.datasource.url=${DB_TEST_URL:jdbc:mysql://localhost:3306/recruit_flow_test?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}",
         "spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver",
         "spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect",
-        "spring.jpa.hibernate.ddl-auto=update"
+        "spring.jpa.hibernate.ddl-auto=validate"
 })
 @EnabledIfEnvironmentVariable(named = "RUN_MYSQL_TESTS", matches = "true")
 class CandidateMySqlApiTest extends CandidateApiTest {

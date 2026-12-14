@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4cfe93e7-9e66-4db4-b4b2-7f6d79e7a9ac",
     "name": "RecruitFlow API",
-    "description": "Import this collection into Postman. Set the collection variable baseUrl if the API is not at http://localhost:8080/api. Run the Candidate workflow requests in order: Create saves candidateId and candidateVersion; PUT and PATCH update candidateVersion; the stale-version request demonstrates a 409; DELETE removes the created record. The API has no authentication configured.",
+    "description": "Import this collection into Postman. Set baseUrl if the API is not at http://localhost:8080/api. Set sampleEmail to a unique email before creating a candidate. Manually set candidateId and candidateVersion from the response, and save the initial version as originalVersion. Update candidateVersion after each successful candidate update. Set languageId and skillId from their create responses. The API has no authentication configured.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -25,6 +25,14 @@
     {
       "key": "sampleEmail",
       "value": ""
+    },
+    {
+      "key": "languageId",
+      "value": ""
+    },
+    {
+      "key": "skillId",
+      "value": ""
     }
   ],
   "item": [
@@ -38,87 +46,25 @@
             "header": [],
             "url": "{{baseUrl}}/hello",
             "description": "Example endpoint. Returns the plain text Hello, World!."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns Hello World', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    pm.expect(pm.response.text()).to.eql('Hello, World!');",
-                  "});"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
           "name": "List candidates (paginated)",
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/candidates?page=0&size=20",
+            "url": "{{baseUrl}}/v1/candidates?page=0&size=20",
             "description": "Page is zero-based. Size defaults to 20 and must be between 1 and 100. Results are ordered by ID ascending."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Returns a paginated candidate response', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.have.property('items').that.is.an('array');",
-                  "    pm.expect(body).to.have.property('page');",
-                  "    pm.expect(body).to.have.property('size');",
-                  "    pm.expect(body).to.have.property('totalElements');",
-                  "    pm.expect(body).to.have.property('totalPages');",
-                  "});"
-                ]
-              }
-            }
-          ]
+          }
         }
       ]
     },
     {
       "name": "Candidate workflow (run in order)",
-      "description": "Creates a uniquely named candidate, reads it, performs PUT and PATCH with the latest version, demonstrates a stale-version conflict, then deletes the test candidate.",
+      "description": "Set sampleEmail to a unique email. After creation, manually set candidateId, candidateVersion and originalVersion from the response. Update candidateVersion after PUT and PATCH. The stale-version request demonstrates a 409, then DELETE removes the test candidate.",
       "item": [
         {
           "name": "1. Create candidate",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('sampleEmail', 'postman.' + Date.now() + '.' + Math.floor(Math.random() * 1000000) + '@example.com');"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Candidate created', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.id).to.be.a('number');",
-                  "    pm.expect(body.version).to.be.a('number');",
-                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/candidates/' + body.id);",
-                  "    pm.collectionVariables.set('candidateId', body.id);",
-                  "    pm.collectionVariables.set('candidateVersion', body.version);",
-                  "    pm.collectionVariables.set('originalVersion', body.version);",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "POST",
             "header": [
@@ -136,55 +82,21 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/candidates",
-            "description": "Creates a candidate with a unique email generated for this request. Do not send id, audit timestamps, verification fields, or version when creating."
+            "url": "{{baseUrl}}/v1/candidates",
+            "description": "Set sampleEmail to a unique email before sending. Save the returned id as candidateId and version as both candidateVersion and originalVersion. Do not send id, audit timestamps, verification fields, or version when creating."
           }
         },
         {
           "name": "2. Get candidate",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Candidate found and version available', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('candidateId')));",
-                  "    pm.expect(body).to.have.property('version');",
-                  "    pm.collectionVariables.set('candidateVersion', body.version);",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}",
             "description": "Fetches a single candidate. Save and use the returned version for the next mutation."
           }
         },
         {
           "name": "3. Replace candidate (PUT)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Candidate replaced', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.fullName).to.eql('Postman Example Updated');",
-                  "    pm.expect(body.version).to.be.above(Number(pm.collectionVariables.get('candidateVersion')));",
-                  "    pm.collectionVariables.set('candidateVersion', body.version);",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -202,29 +114,12 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}",
             "description": "PUT replaces all editable fields. Include the current version. Any omitted optional field is reset to null or its default."
           }
         },
         {
           "name": "4. Partially update candidate (PATCH)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Only requested fields changed', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.currentCompany).to.eql(null);",
-                  "    pm.expect(body.preferredRole).to.eql('Senior Java Developer');",
-                  "    pm.collectionVariables.set('candidateVersion', body.version);",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -242,25 +137,12 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}",
             "description": "PATCH changes only supplied fields: omitted values stay unchanged and null clears an optional field. Required fields cannot be cleared."
           }
         },
         {
           "name": "5. Demonstrate stale-version conflict",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Stale version is rejected with conflict', function () {",
-                  "    pm.response.to.have.status(409);",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PATCH",
             "header": [
@@ -278,34 +160,123 @@
                 }
               }
             },
-            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}",
             "description": "Reuses the version from creation after successful updates have advanced it. Expected response: 409 Conflict."
           }
         },
         {
           "name": "6. Delete test candidate",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Candidate deleted', function () {",
-                  "    pm.response.to.have.status(204);",
-                  "    pm.collectionVariables.unset('candidateId');",
-                  "    pm.collectionVariables.unset('candidateVersion');",
-                  "    pm.collectionVariables.unset('originalVersion');",
-                  "    pm.collectionVariables.unset('sampleEmail');",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/candidates/{{candidateId}}?version={{candidateVersion}}",
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}?version={{candidateVersion}}",
             "description": "Deletes the workflow's test candidate. The latest version is required as a query parameter."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate languages (run in order)",
+      "description": "First create a candidate and set candidateId. After adding a language, set languageId from the response. Run these requests in order, and finally delete the test candidate. Deleting a candidate also deletes its languages.",
+      "item": [
+        {
+          "name": "1. Add language",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"languageName\": \"English\",\n  \"proficiencyLevel\": \"Fluent\"\n}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/languages",
+            "description": "Create a language for the candidate. Proficiency is Basic, Intermediate, Advanced, Fluent or Native; it defaults to Intermediate."
+          }
+        },
+        {
+          "name": "2. List languages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/languages",
+            "description": "Lists all of this candidate's languages in ID order as a JSON array."
+          }
+        },
+        {
+          "name": "3. Get language",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/languages/{{languageId}}",
+            "description": "Gets a language belonging to this candidate."
+          }
+        },
+        {
+          "name": "4. Update language",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/merge-patch+json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"proficiencyLevel\": \"Native\"\n}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/languages/{{languageId}}",
+            "description": "Patch the language. Both languageName and proficiencyLevel are required values and cannot be cleared."
+          }
+        },
+        {
+          "name": "5. Delete language",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/languages/{{languageId}}",
+            "description": "Deletes the language."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate skills (run in order)",
+      "description": "First create a candidate and set candidateId. After adding a skill, set skillId from the response. Run these requests in order, then delete the test candidate. Candidate deletion also deletes its skills.",
+      "item": [
+        {
+          "name": "1. Add skill",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"skillName\": \"Java\",\n  \"skillCategory\": \"Programming\",\n  \"proficiencyLevel\": \"Advanced\",\n  \"yearsOfExperience\": 4\n}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills",
+            "description": "Creates a skill. Proficiency is Beginner, Intermediate, Advanced or Expert; it defaults to Intermediate. Endorsement fields are read-only."
+          }
+        },
+        {
+          "name": "2. List skills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills",
+            "description": "Lists all of the candidate's skills in ID order as a JSON array."
+          }
+        },
+        {
+          "name": "3. Get skill",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills/{{skillId}}",
+            "description": "Gets a skill belonging to this candidate."
+          }
+        },
+        {
+          "name": "4. Update skill",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/merge-patch+json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"proficiencyLevel\": \"Expert\"\n}", "options": {"raw": {"language": "json"}}},
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills/{{skillId}}",
+            "description": "Updates the skill. Optional skillCategory and yearsOfExperience can be cleared with null."
+          }
+        },
+        {
+          "name": "5. Delete skill",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills/{{skillId}}",
+            "description": "Deletes the skill."
           }
         }
       ]

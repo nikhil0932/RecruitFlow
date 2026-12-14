@@ -68,7 +68,7 @@ class CandidateApiTest {
         assertTrue(candidate.path("willingToWork").asBoolean());
         assertTrue(candidate.hasNonNull("createdAt"));
         assertEquals("120000.5", candidate.path("currentSalary").asText());
-        assertTrue(created.headers().firstValue("Location").orElseThrow().endsWith("/api/candidates/" + id));
+        assertTrue(created.headers().firstValue("Location").orElseThrow().endsWith("/api/v1/candidates/" + id));
         assertEquals(1, repository.count());
         assertEquals(200, request("GET", "/" + id, null).statusCode());
         assertEquals(1, json.readTree(request("GET", "", null).body()).path("items").size());
@@ -313,7 +313,7 @@ class CandidateApiTest {
     }
 
     private HttpResponse<String> request(String method, String path, String body, String contentType) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/candidates" + path))
+        var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/v1/candidates" + path))
                 .header("Content-Type", contentType);
         builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body));

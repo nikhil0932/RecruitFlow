@@ -4,7 +4,11 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 import com.recruit.model.Candidate;
+import com.recruit.model.CandidateLanguage;
+import com.recruit.model.CandidateSkill;
+import com.recruit.repository.CandidateLanguageRepository;
 import com.recruit.repository.CandidateRepository;
+import com.recruit.repository.CandidateSkillRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -18,9 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class DevelopmentCandidateSeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DevelopmentCandidateSeeder.class);
     private final CandidateRepository repository;
+    private final CandidateLanguageRepository languages;
+    private final CandidateSkillRepository skills;
 
-    public DevelopmentCandidateSeeder(CandidateRepository repository) {
+    public DevelopmentCandidateSeeder(CandidateRepository repository, CandidateLanguageRepository languages,
+            CandidateSkillRepository skills) {
         this.repository = repository;
+        this.languages = languages;
+        this.skills = skills;
     }
 
     @Override
@@ -29,7 +38,39 @@ public class DevelopmentCandidateSeeder implements ApplicationRunner {
         int created = 0;
         created += seed(javaDeveloper());
         created += seed(qaEngineer());
+        seedLanguage("ada@example.com", "English", "Native");
+        seedLanguage("ada@example.com", "Spanish", "Intermediate");
+        seedLanguage("sam@example.com", "English", "Fluent");
+        seedLanguage("sam@example.com", "Spanish", "Native");
+        seedSkill("ada@example.com", "Java", "Programming", "Advanced", 4);
+        seedSkill("ada@example.com", "Spring Boot", "Framework", "Advanced", 3);
+        seedSkill("sam@example.com", "API Testing", "Testing", "Advanced", 3);
+        seedSkill("sam@example.com", "JUnit", "Testing", "Intermediate", 2);
         log.info("Development candidate seed completed: {} candidates created", created);
+    }
+
+    private void seedSkill(String email, String name, String category, String proficiency, int years) {
+        Candidate candidate = repository.findByEmailIgnoreCase(email).orElseThrow();
+        if (!skills.existsByCandidateIdAndSkillNameIgnoreCase(candidate.getId(), name)) {
+            CandidateSkill skill = new CandidateSkill();
+            skill.setCandidate(candidate);
+            skill.setSkillName(name);
+            skill.setSkillCategory(category);
+            skill.setProficiencyLevel(proficiency);
+            skill.setYearsOfExperience(years);
+            skills.save(skill);
+        }
+    }
+
+    private void seedLanguage(String email, String name, String proficiency) {
+        Candidate candidate = repository.findByEmailIgnoreCase(email).orElseThrow();
+        if (!languages.existsByCandidateIdAndLanguageNameIgnoreCase(candidate.getId(), name)) {
+            CandidateLanguage language = new CandidateLanguage();
+            language.setCandidate(candidate);
+            language.setLanguageName(name);
+            language.setProficiencyLevel(proficiency);
+            languages.save(language);
+        }
     }
 
     private int seed(Candidate candidate) {

@@ -55,8 +55,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({OptimisticLockingFailureException.class, OptimisticLockException.class})
     public ProblemDetail handleConcurrentModification(Exception exception) {
-        log.warn("Candidate changed during a concurrent operation", exception);
+        log.warn("Record changed during a concurrent operation", exception);
         return ProblemDetail.forStatusAndDetail(
-                HttpStatus.CONFLICT, "Candidate has changed; reload it and retry with the latest version");
+                HttpStatus.CONFLICT, "Record has changed; reload it and retry with the latest version");
     }
 }
