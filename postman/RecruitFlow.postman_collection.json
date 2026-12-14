@@ -128,6 +128,15 @@
           }
         },
         {
+          "name": "Get full candidate profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/profile",
+            "description": "Returns candidate details and all related records as arrays ordered by ID. Set candidateId first. This endpoint does not require authentication."
+          }
+        },
+        {
           "name": "3. Replace candidate (PUT)",
           "request": {
             "method": "PUT",

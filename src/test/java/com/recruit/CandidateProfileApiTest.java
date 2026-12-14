@@ -198,6 +198,49 @@ class CandidateProfileApiTest {
         assertEquals(400, request("PATCH", url, "{\"fileSizeKb\":1.5}").statusCode());
     }
 
+    @org.junit.jupiter.api.Test
+    void profileCombinesAllCandidateDataWithoutOtherCandidates() throws Exception {
+        String base = "/api/v1/candidates/" + candidateId;
+        var empty = request("GET", base + "/profile", null);
+        assertEquals(200, empty.statusCode(), empty.body());
+        JsonNode emptyProfile = json.readTree(empty.body());
+        JsonNode candidate = json.readTree(request("GET", base, null).body());
+        candidate.fields().forEachRemaining(field -> assertEquals(field.getValue(), emptyProfile.get(field.getKey()), field.getKey()));
+        String[][] related = {
+                {"preferences", "preferences", "{\"preferredRoles\":\"Developer\"}"},
+                {"locations", "locations", "{\"locationName\":\"London\"}"},
+                {"experience", "experience", "{\"companyName\":\"Example\",\"designation\":\"Developer\",\"startDate\":\"2020-01-01\"}"},
+                {"education", "education", "{\"institutionName\":\"University\",\"degree\":\"BSc\"}"},
+                {"skills", "skills", "{\"skillName\":\"Java\"}"},
+                {"languages", "languages", "{\"languageName\":\"English\"}"},
+                {"recognitions", "recognitions", "{\"title\":\"Certificate\"}"},
+                {"online-profiles", "onlineProfiles", "{\"platformName\":\"GitHub\",\"profileUrl\":\"https://example.com\"}"},
+                {"attachments", "attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"https://example.com/resume.pdf\"}"},
+                {"recommendations", "recommendations", "{\"recommendationText\":\"Great colleague\"}"}
+        };
+        for (String[] resource : related) {
+            assertTrue(emptyProfile.path(resource[1]).isArray(), resource[1]);
+            assertEquals(0, emptyProfile.path(resource[1]).size(), resource[1]);
+            assertEquals(201, request("POST", base + "/" + resource[0], resource[2]).statusCode(), resource[0]);
+            assertEquals(201, request("POST", "/api/v1/candidates/" + otherCandidateId + "/" + resource[0],
+                    resource[2]).statusCode(), resource[0]);
+        }
+        assertEquals(201, request("POST", base + "/skills", "{\"skillName\":\"Spring\"}").statusCode());
+
+        var response = request("GET", base + "/profile", null);
+        assertEquals(200, response.statusCode(), response.body());
+        JsonNode profile = json.readTree(response.body());
+        for (String[] resource : related) {
+            JsonNode expected = json.readTree(request("GET", base + "/" + resource[0], null).body());
+            assertEquals(expected, profile.path(resource[1]), resource[1]);
+            assertEquals(resource[0].equals("skills") ? 2 : 1, expected.size(), resource[0]);
+            for (JsonNode child : expected) {
+                assertEquals(candidateId, child.path("candidateId").asLong(), resource[0]);
+            }
+        }
+        assertEquals(404, request("GET", "/api/v1/candidates/999999999/profile", null).statusCode());
+    }
+
     private long createCandidate() {
         Candidate candidate = new Candidate();
         candidate.setFullName("Profile Test");

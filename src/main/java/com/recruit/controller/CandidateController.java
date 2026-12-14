@@ -3,9 +3,11 @@ package com.recruit.controller;
 import java.net.URI;
 
 import com.recruit.dto.CandidatePageResponse;
+import com.recruit.dto.CandidateProfileResponse;
 import com.recruit.dto.CandidateRequest;
 import com.recruit.dto.CandidateResponse;
 import com.recruit.service.CandidateService;
+import com.recruit.service.CandidateProfileService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +26,11 @@ import tools.jackson.databind.node.ObjectNode;
 @RequestMapping("/v1/candidates")
 public class CandidateController {
     private final CandidateService service;
+    private final CandidateProfileService profiles;
 
-    public CandidateController(CandidateService service) {
+    public CandidateController(CandidateService service, CandidateProfileService profiles) {
         this.service = service;
+        this.profiles = profiles;
     }
 
     @GetMapping
@@ -38,6 +42,11 @@ public class CandidateController {
     @GetMapping("/{id}")
     public CandidateResponse get(@PathVariable Long id) {
         return service.get(id);
+    }
+
+    @GetMapping("/{id}/profile")
+    public CandidateProfileResponse profile(@PathVariable Long id) {
+        return profiles.get(id);
     }
 
     @PostMapping
