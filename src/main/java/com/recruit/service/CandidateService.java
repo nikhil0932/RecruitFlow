@@ -2,16 +2,21 @@ package com.recruit.service;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.ArrayList;
 
 import com.recruit.dto.CandidatePageResponse;
 import com.recruit.dto.CandidateRequest;
 import com.recruit.dto.CandidateResponse;
+import com.recruit.dto.CandidateSearchCriteria;
 import com.recruit.model.Candidate;
+import com.recruit.model.CandidateSkill;
 import com.recruit.repository.CandidateRepository;
+import jakarta.persistence.criteria.Predicate;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,14 +40,84 @@ public class CandidateService {
 
     @Transactional(readOnly = true)
     public CandidatePageResponse list(int page, int size) {
+        return CandidatePageResponse.from(repository.findAll(pageRequest(page, size))
+                .map(CandidateResponse::from));
+    }
+
+    @Transactional(readOnly = true)
+    public CandidatePageResponse search(CandidateSearchCriteria filters, int page, int size) {
+        PageRequest pageRequest = pageRequest(page, size);
+        String keyword = searchText(filters.q(), "q");
+        String skill = searchText(filters.skill(), "skill");
+        String location = searchText(filters.location(), "location");
+        String preferredRole = searchText(filters.preferredRole(), "preferredRole");
+        if ((filters.minExperience() != null && filters.minExperience() < 0)
+                || (filters.maxExperience() != null && filters.maxExperience() < 0)
+                || (filters.maxNoticePeriod() != null && filters.maxNoticePeriod() < 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Experience and notice period must be nonnegative");
+        }
+        if (filters.minExperience() != null && filters.maxExperience() != null
+                && filters.minExperience() > filters.maxExperience()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "minExperience cannot exceed maxExperience");
+        }
+        Specification<Candidate> specification = (root, query, builder) -> {
+            var conditions = new ArrayList<Predicate>();
+            if (keyword != null) {
+                String pattern = containsPattern(keyword);
+                conditions.add(builder.or(builder.like(builder.lower(root.get("fullName")), pattern, '!'),
+                        builder.like(builder.lower(root.get("email")), pattern, '!')));
+            }
+            if (location != null) {
+                conditions.add(builder.like(builder.lower(root.get("currentLocation")), containsPattern(location), '!'));
+            }
+            if (preferredRole != null) {
+                conditions.add(builder.like(builder.lower(root.get("preferredRole")), containsPattern(preferredRole), '!'));
+            }
+            if (filters.minExperience() != null) {
+                conditions.add(builder.greaterThanOrEqualTo(root.get("totalExperienceYears"), filters.minExperience()));
+            }
+            if (filters.maxExperience() != null) {
+                conditions.add(builder.lessThanOrEqualTo(root.get("totalExperienceYears"), filters.maxExperience()));
+            }
+            if (filters.maxNoticePeriod() != null) {
+                conditions.add(builder.lessThanOrEqualTo(root.get("noticePeriodDays"), filters.maxNoticePeriod()));
+            }
+            if (skill != null) {
+                var matchingSkills = query.subquery(Long.class);
+                var skillRoot = matchingSkills.from(CandidateSkill.class);
+                matchingSkills.select(skillRoot.get("id")).where(
+                        builder.equal(skillRoot.get("candidate").get("id"), root.get("id")),
+                        builder.equal(builder.lower(skillRoot.get("skillName")), skill));
+                conditions.add(builder.exists(matchingSkills));
+            }
+            return builder.and(conditions.toArray(Predicate[]::new));
+        };
+        return CandidatePageResponse.from(repository.findAll(specification, pageRequest).map(CandidateResponse::from));
+    }
+
+    private PageRequest pageRequest(int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be nonnegative and size must be between 1 and 100");
         }
         if ((long) page * size > Integer.MAX_VALUE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Requested page exceeds the supported database offset");
         }
-        return CandidatePageResponse.from(repository.findAll(PageRequest.of(page, size, Sort.by("id")))
-                .map(CandidateResponse::from));
+        return PageRequest.of(page, size, Sort.by("id"));
+    }
+
+    private String searchText(String value, String field) {
+        if (value == null) {
+            return null;
+        }
+        String text = value.strip();
+        if (text.isEmpty() || text.length() > 255) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " must contain between 1 and 255 characters");
+        }
+        return text.toLowerCase(Locale.ROOT);
+    }
+
+    private String containsPattern(String value) {
+        return "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
     }
 
     @Transactional(readOnly = true)

@@ -88,6 +88,15 @@
             "url": "{{baseUrl}}/v1/candidates?page=0&size=20",
             "description": "Page is zero-based. Size defaults to 20 and must be between 1 and 100. Results are ordered by ID ascending."
           }
+        },
+        {
+          "name": "Search candidates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/search?skill=Java&location=London&minExperience=3&maxExperience=8&preferredRole=Developer&maxNoticePeriod=30&page=0&size=20",
+            "description": "All filters are optional and combined with AND. q searches name or email by case-insensitive partial match; location searches currentLocation and preferredRole searches the candidate's preferredRole by case-insensitive partial match. skill is a case-insensitive exact skill name. minExperience and maxExperience are inclusive years; maxNoticePeriod is inclusive days. Missing values do not match range or text filters. Results are ordered by ID and paginated; page is zero-based and size is 1-100 (default 20). Text filters must not be blank. No authentication is configured."
+          }
         }
       ]
     },

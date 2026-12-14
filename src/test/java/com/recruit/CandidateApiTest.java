@@ -177,6 +177,78 @@ class CandidateApiTest {
     }
 
     @Test
+    void searchesCandidatesWithCombinedFiltersAndStablePagination() throws Exception {
+        JsonNode jane = createSearchCandidate("""
+                {"fullName":"Jane Developer","email":"jane@example.com","phone":"+12025550101",
+                 "currentLocation":"London","preferredRole":"Backend Developer","totalExperienceYears":3,
+                 "noticePeriodDays":30,"skills":[{"skillName":"Java"},{"skillName":"java"}]}
+                """);
+        createSearchCandidate("""
+                {"fullName":"Jane Script","email":"script@example.com","phone":"+12025550101",
+                 "currentLocation":"London","preferredRole":"Backend Developer","totalExperienceYears":5,
+                 "noticePeriodDays":45,"skills":[{"skillName":"JavaScript"}]}
+                """);
+        JsonNode john = createSearchCandidate("""
+                {"fullName":"John Smith","email":"john@example.com","phone":"+12025550101",
+                 "currentLocation":"York","preferredRole":"Backend Developer","totalExperienceYears":7,
+                 "noticePeriodDays":10,"skills":[{"skillName":"JAVA"}]}
+                """);
+        createSearchCandidate("""
+                {"fullName":"Unspecified","email":"none@example.com","phone":"+12025550101"}
+                """);
+
+        JsonNode combined = search("/search?q=JANE&skill=JAVA&location=lond&minExperience=3"
+                + "&maxExperience=3&preferredRole=BACKEND&maxNoticePeriod=30");
+        assertEquals(1, combined.path("totalElements").asInt());
+        assertEquals(jane.path("id"), combined.path("items").get(0).path("id"));
+        assertEquals(1, search("/search?q=SCRIPT%40EXAMPLE").path("totalElements").asInt());
+        assertEquals(2, search("/search?q=jAnE").path("totalElements").asInt());
+        assertEquals(1, search("/search?location=yOrK").path("totalElements").asInt());
+        assertEquals(3, search("/search?preferredRole=DEVELOPER").path("totalElements").asInt());
+        assertEquals(2, search("/search?minExperience=3&maxExperience=5").path("totalElements").asInt());
+        assertEquals(3, search("/search?maxNoticePeriod=30").path("totalElements").asInt());
+
+        JsonNode first = search("/search?skill=java&page=0&size=1");
+        JsonNode second = search("/search?skill=java&page=1&size=1");
+        assertEquals(2, first.path("totalElements").asInt());
+        assertEquals(2, first.path("totalPages").asInt());
+        assertEquals(jane.path("id"), first.path("items").get(0).path("id"));
+        assertEquals(john.path("id"), second.path("items").get(0).path("id"));
+        assertEquals(json.readTree(request("GET", "", null).body()), search("/search"));
+    }
+
+    @Test
+    void searchEscapesWildcardsAndRejectsInvalidFilters() throws Exception {
+        createSearchCandidate("""
+                {"fullName":"Percent 100%_!","email":"literal@example.com","phone":"+12025550101"}
+                """);
+        createSearchCandidate("""
+                {"fullName":"Other Candidate","email":"other@example.com","phone":"+12025550101"}
+                """);
+        assertEquals(1, search("/search?q=%25_%21").path("totalElements").asInt());
+        assertEquals(0, search("/search?location=%25").path("totalElements").asInt());
+        for (String query : new String[] {
+                "?q=%20", "?skill=%20", "?location=%20", "?preferredRole=%20",
+                "?minExperience=-1", "?maxExperience=-1", "?maxNoticePeriod=-1",
+                "?minExperience=5&maxExperience=3", "?minExperience=1.5",
+                "?page=-1", "?size=0", "?size=101", "?page=2147483647&size=100"}) {
+            assertEquals(400, request("GET", "/search" + query, null).statusCode(), query);
+        }
+    }
+
+    private JsonNode createSearchCandidate(String body) throws Exception {
+        var response = request("POST", "/profile", body);
+        assertEquals(201, response.statusCode(), response.body());
+        return json.readTree(response.body());
+    }
+
+    private JsonNode search(String path) throws Exception {
+        var response = request("GET", path, null);
+        assertEquals(200, response.statusCode(), response.body());
+        return json.readTree(response.body());
+    }
+
+    @Test
     void rejectsServerManagedAndUnknownFieldsRatherThanBindingEntities() throws Exception {
         for (String field : new String[] {"id", "createdAt", "updatedAt", "emailVerified", "phoneVerified",
                 "emailVerifiedAt", "phoneVerifiedAt", "lastActiveAt", "unknownField"}) {

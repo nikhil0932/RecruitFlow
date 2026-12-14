@@ -6,6 +6,7 @@ import com.recruit.dto.CandidatePageResponse;
 import com.recruit.dto.CandidateProfileResponse;
 import com.recruit.dto.CandidateRequest;
 import com.recruit.dto.CandidateResponse;
+import com.recruit.dto.CandidateSearchCriteria;
 import com.recruit.service.CandidateService;
 import com.recruit.service.CandidateProfileService;
 import com.recruit.service.CandidateProfileWriteService;
@@ -40,6 +41,16 @@ public class CandidateController {
     public CandidatePageResponse list(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return service.list(page, size);
+    }
+
+    @GetMapping("/search")
+    public CandidatePageResponse search(@RequestParam(required = false) String q,
+            @RequestParam(required = false) String skill, @RequestParam(required = false) String location,
+            @RequestParam(required = false) Integer minExperience, @RequestParam(required = false) Integer maxExperience,
+            @RequestParam(required = false) String preferredRole, @RequestParam(required = false) Integer maxNoticePeriod,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.search(new CandidateSearchCriteria(q, skill, location, minExperience, maxExperience,
+                preferredRole, maxNoticePeriod), page, size);
     }
 
     @GetMapping("/{id}")
