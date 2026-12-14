@@ -1,0 +1,314 @@
+{
+  "info": {
+    "_postman_id": "4cfe93e7-9e66-4db4-b4b2-7f6d79e7a9ac",
+    "name": "RecruitFlow API",
+    "description": "Import this collection into Postman. Set the collection variable baseUrl if the API is not at http://localhost:8080/api. Run the Candidate workflow requests in order: Create saves candidateId and candidateVersion; PUT and PATCH update candidateVersion; the stale-version request demonstrates a 409; DELETE removes the created record. The API has no authentication configured.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080/api"
+    },
+    {
+      "key": "candidateId",
+      "value": ""
+    },
+    {
+      "key": "candidateVersion",
+      "value": ""
+    },
+    {
+      "key": "originalVersion",
+      "value": ""
+    },
+    {
+      "key": "sampleEmail",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Getting started",
+      "item": [
+        {
+          "name": "Hello World",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/hello",
+            "description": "Example endpoint. Returns the plain text Hello, World!."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns Hello World', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.text()).to.eql('Hello, World!');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List candidates (paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidates?page=0&size=20",
+            "description": "Page is zero-based. Size defaults to 20 and must be between 1 and 100. Results are ordered by ID ascending."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns a paginated candidate response', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.have.property('items').that.is.an('array');",
+                  "    pm.expect(body).to.have.property('page');",
+                  "    pm.expect(body).to.have.property('size');",
+                  "    pm.expect(body).to.have.property('totalElements');",
+                  "    pm.expect(body).to.have.property('totalPages');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Candidate workflow (run in order)",
+      "description": "Creates a uniquely named candidate, reads it, performs PUT and PATCH with the latest version, demonstrates a stale-version conflict, then deletes the test candidate.",
+      "item": [
+        {
+          "name": "1. Create candidate",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('sampleEmail', 'postman.' + Date.now() + '.' + Math.floor(Math.random() * 1000000) + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Candidate created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.be.a('number');",
+                  "    pm.expect(body.version).to.be.a('number');",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/api/candidates/' + body.id);",
+                  "    pm.collectionVariables.set('candidateId', body.id);",
+                  "    pm.collectionVariables.set('candidateVersion', body.version);",
+                  "    pm.collectionVariables.set('originalVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Postman Example\",\n  \"email\": \"{{sampleEmail}}\",\n  \"phone\": \"+12025550123\",\n  \"gender\": \"Prefer not to say\",\n  \"currentCompany\": \"Example Company\",\n  \"preferredRole\": \"Java Developer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/candidates",
+            "description": "Creates a candidate with a unique email generated for this request. Do not send id, audit timestamps, verification fields, or version when creating."
+          }
+        },
+        {
+          "name": "2. Get candidate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Candidate found and version available', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get('candidateId')));",
+                  "    pm.expect(body).to.have.property('version');",
+                  "    pm.collectionVariables.set('candidateVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "description": "Fetches a single candidate. Save and use the returned version for the next mutation."
+          }
+        },
+        {
+          "name": "3. Replace candidate (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Candidate replaced', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.fullName).to.eql('Postman Example Updated');",
+                  "    pm.expect(body.version).to.be.above(Number(pm.collectionVariables.get('candidateVersion')));",
+                  "    pm.collectionVariables.set('candidateVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{candidateVersion}},\n  \"fullName\": \"Postman Example Updated\",\n  \"email\": \"{{sampleEmail}}\",\n  \"phone\": \"+12025550123\",\n  \"gender\": \"Prefer not to say\",\n  \"profilePictureUrl\": null,\n  \"willingToWork\": true,\n  \"noticePeriodDays\": 30,\n  \"willingToRelocate\": false,\n  \"willingToTravelPercentage\": 0,\n  \"currentCompany\": \"Example Company\",\n  \"currentDesignation\": null,\n  \"currentLocation\": null,\n  \"currentSalary\": null,\n  \"currentIndustry\": null,\n  \"minimumExpectedSalary\": null,\n  \"preferredRole\": \"Java Developer\",\n  \"totalExperienceYears\": null,\n  \"profileSummary\": null,\n  \"resumeFileUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "description": "PUT replaces all editable fields. Include the current version. Any omitted optional field is reset to null or its default."
+          }
+        },
+        {
+          "name": "4. Partially update candidate (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Only requested fields changed', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.currentCompany).to.eql(null);",
+                  "    pm.expect(body.preferredRole).to.eql('Senior Java Developer');",
+                  "    pm.collectionVariables.set('candidateVersion', body.version);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{candidateVersion}},\n  \"currentCompany\": null,\n  \"preferredRole\": \"Senior Java Developer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "description": "PATCH changes only supplied fields: omitted values stay unchanged and null clears an optional field. Required fields cannot be cleared."
+          }
+        },
+        {
+          "name": "5. Demonstrate stale-version conflict",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Stale version is rejected with conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": {{originalVersion}},\n  \"fullName\": \"This stale update must not be saved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/candidates/{{candidateId}}",
+            "description": "Reuses the version from creation after successful updates have advanced it. Expected response: 409 Conflict."
+          }
+        },
+        {
+          "name": "6. Delete test candidate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Candidate deleted', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.collectionVariables.unset('candidateId');",
+                  "    pm.collectionVariables.unset('candidateVersion');",
+                  "    pm.collectionVariables.unset('originalVersion');",
+                  "    pm.collectionVariables.unset('sampleEmail');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/candidates/{{candidateId}}?version={{candidateVersion}}",
+            "description": "Deletes the workflow's test candidate. The latest version is required as a query parameter."
+          }
+        }
+      ]
+    }
+  ]
+}
