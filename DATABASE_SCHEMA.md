@@ -12,7 +12,7 @@ candidates (1)
   |-- candidate_languages       (0..many)
   |-- candidate_recognitions    (0..many)
   |-- candidate_online_profiles (0..many)
-  |-- candidate_attachments     (0..many, planned)
+  |-- candidate_attachments     (0..many)
   `-- candidate_recommendations (0..many)
 ```
 

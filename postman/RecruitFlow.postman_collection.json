@@ -35,6 +35,10 @@
       "value": ""
     },
     {
+      "key": "attachmentId",
+      "value": ""
+    },
+    {
       "key": "preferenceId",
       "value": ""
     },
@@ -755,6 +759,64 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles/{{onlineProfileId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Attachments",
+      "description": "Set candidateId before sending and copy the returned id into attachmentId. This API stores metadata and an existing file URL only; it does not upload, download, or delete files. fileName and fileUrl are required. attachmentType accepts Resume, Cover Letter, Certificate, Portfolio or Other and defaults to Resume. fileSizeKb must be a nonnegative integer.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attachmentType\": \"Resume\",\n  \"fileName\": \"resume.pdf\",\n  \"fileUrl\": \"https://example.com/resume.pdf\",\n  \"fileSizeKb\": 100,\n  \"mimeType\": \"application/pdf\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/attachments"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/attachments",
+            "description": "Returns all attachment records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/attachments/{{attachmentId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/merge-patch+json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"updated-resume.pdf\"\n}",
+              "options": {"raw": {"language": "json"}}
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/attachments/{{attachmentId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/attachments/{{attachmentId}}",
+            "description": "Deletes the metadata only; the referenced file is not deleted."
           }
         }
       ]

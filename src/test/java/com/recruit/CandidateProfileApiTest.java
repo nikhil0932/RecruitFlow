@@ -60,6 +60,7 @@ class CandidateProfileApiTest {
                 Arguments.of("education", "{\"institutionName\":\"Example University\",\"degree\":\"BSc\"}", "degree", "MSc"),
                 Arguments.of("recognitions", "{\"title\":\"Certificate\"}", "title", "Award"),
                 Arguments.of("online-profiles", "{\"platformName\":\"GitHub\",\"profileUrl\":\"https://example.com/user\"}", "profileUsername", "user"),
+                Arguments.of("attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"https://example.com/resume.pdf\"}", "fileName", "cv.pdf"),
                 Arguments.of("recommendations", "{\"recommendationText\":\"Great colleague\"}", "recommendationText", "Excellent colleague")
         );
     }
@@ -114,6 +115,7 @@ class CandidateProfileApiTest {
             case "education" -> "candidate_education";
             case "recognitions" -> "candidate_recognitions";
             case "online-profiles" -> "candidate_online_profiles";
+            case "attachments" -> "candidate_attachments";
             case "recommendations" -> "candidate_recommendations";
             default -> throw new IllegalArgumentException("Unexpected resource: " + resource);
         };
@@ -130,6 +132,11 @@ class CandidateProfileApiTest {
                 Arguments.of("recognitions", "{\"title\":\"Award\",\"isVerified\":true}"),
                 Arguments.of("online-profiles", "{\"platformName\":\"GitHub\",\"profileUrl\":\"\"}"),
                 Arguments.of("online-profiles", "{\"platformName\":\"GitHub\",\"profileUrl\":\"https://example.com\",\"isVerified\":true}"),
+                Arguments.of("attachments", "{\"fileName\":\"\",\"fileUrl\":\"https://example.com/resume.pdf\"}"),
+                Arguments.of("attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"invalid\"}"),
+                Arguments.of("attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"https://example.com/resume.pdf\",\"attachmentType\":\"Unknown\"}"),
+                Arguments.of("attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"https://example.com/resume.pdf\",\"fileSizeKb\":-1}"),
+                Arguments.of("attachments", "{\"fileName\":\"resume.pdf\",\"fileUrl\":\"https://example.com/resume.pdf\",\"fileSizeKb\":1.5}"),
                 Arguments.of("recommendations", "{\"recommendationText\":\"Great\",\"isVerified\":true}"),
                 Arguments.of("recommendations", "{\"recommendationText\":\"Great\",\"rating\":6}")
         );
@@ -165,6 +172,30 @@ class CandidateProfileApiTest {
         JsonNode result = json.readTree(patched.body());
         assertTrue(result.path("isCurrentJob").asBoolean());
         assertEquals("2020-01-02", result.path("startDate").asText());
+    }
+
+    @org.junit.jupiter.api.Test
+    void attachmentDefaultsAndPartialUpdatesPreserveMetadata() throws Exception {
+        String path = "/api/v1/candidates/" + candidateId + "/attachments";
+        var created = request("POST", path, "{\"fileName\":\" resume.pdf \","
+                + "\"fileUrl\":\"https://example.com/resume.pdf\",\"fileSizeKb\":12,\"mimeType\":\"application/pdf\"}");
+        assertEquals(201, created.statusCode(), created.body());
+        JsonNode record = json.readTree(created.body());
+        assertEquals("Resume", record.path("attachmentType").asText());
+        assertEquals("resume.pdf", record.path("fileName").asText());
+        assertEquals(12, record.path("fileSizeKb").asInt());
+        assertNotNull(record.get("createdAt").textValue());
+        assertNotNull(record.get("updatedAt").textValue());
+        String url = path + "/" + record.path("id").asLong();
+        var patched = request("PATCH", url, "{\"mimeType\":null,\"attachmentType\":\"Certificate\"}");
+        assertEquals(200, patched.statusCode(), patched.body());
+        JsonNode result = json.readTree(patched.body());
+        assertEquals("Certificate", result.path("attachmentType").asText());
+        assertEquals("https://example.com/resume.pdf", result.path("fileUrl").asText());
+        assertTrue(result.path("mimeType").isNull());
+        assertEquals(record.path("createdAt"), result.path("createdAt"));
+        assertEquals(400, request("PATCH", url, "{\"fileUrl\":null}").statusCode());
+        assertEquals(400, request("PATCH", url, "{\"fileSizeKb\":1.5}").statusCode());
     }
 
     private long createCandidate() {
