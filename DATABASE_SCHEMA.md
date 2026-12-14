@@ -4,16 +4,16 @@
 
 ```text
 candidates (1)
-  |-- candidate_preferences     (0..1, planned)
-  |-- candidate_locations       (0..many, planned)
-  |-- candidate_experience      (0..many, planned)
-  |-- candidate_education       (0..many, planned)
+  |-- candidate_preferences     (0..many)
+  |-- candidate_locations       (0..many)
+  |-- candidate_experience      (0..many)
+  |-- candidate_education       (0..many)
   |-- candidate_skills          (0..many)
   |-- candidate_languages       (0..many)
-  |-- candidate_recognitions    (0..many, planned)
-  |-- candidate_online_profiles (0..many, planned)
+  |-- candidate_recognitions    (0..many)
+  |-- candidate_online_profiles (0..many)
   |-- candidate_attachments     (0..many, planned)
-  `-- candidate_recommendations (0..many, planned)
+  `-- candidate_recommendations (0..many)
 ```
 
 Each child table links `candidate_id` to `candidates.id`.

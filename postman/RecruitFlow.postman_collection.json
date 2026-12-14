@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4cfe93e7-9e66-4db4-b4b2-7f6d79e7a9ac",
     "name": "RecruitFlow API",
-    "description": "Import this collection into Postman. Set baseUrl if the API is not at http://localhost:8080/api. Set sampleEmail to a unique email before creating a candidate. Manually set candidateId and candidateVersion from the response, and save the initial version as originalVersion. Update candidateVersion after each successful candidate update. Set languageId and skillId from their create responses. The API has no authentication configured.",
+    "description": "Import this collection into Postman. Set baseUrl if the API is not at http://localhost:8080/api. Set sampleEmail to a unique email before creating a candidate. Manually set candidateId and candidateVersion from the response, and save the initial version as originalVersion. Update candidateVersion after each successful candidate update. Set each child record ID variable from its create response. The API has no authentication configured.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -32,6 +32,34 @@
     },
     {
       "key": "skillId",
+      "value": ""
+    },
+    {
+      "key": "preferenceId",
+      "value": ""
+    },
+    {
+      "key": "locationId",
+      "value": ""
+    },
+    {
+      "key": "experienceId",
+      "value": ""
+    },
+    {
+      "key": "educationId",
+      "value": ""
+    },
+    {
+      "key": "recognitionId",
+      "value": ""
+    },
+    {
+      "key": "onlineProfileId",
+      "value": ""
+    },
+    {
+      "key": "recommendationId",
       "value": ""
     }
   ],
@@ -277,6 +305,531 @@
             "header": [],
             "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/skills/{{skillId}}",
             "description": "Deletes the skill."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Preferences",
+      "description": "Set candidateId before sending. Copy the id from the create response into preferenceId. Multiple preference records are allowed. Salaries and notice period must be nonnegative.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferredRoles\": \"Java Developer\",\n  \"minimumSalary\": 50000,\n  \"willingToRelocate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/preferences"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/preferences",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/preferences/{{preferenceId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferredRoles\": \"Senior Java Developer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/preferences/{{preferenceId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/preferences/{{preferenceId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Locations",
+      "description": "Set candidateId before sending. Copy the id from the create response into locationId. locationName is required; preferenceOrder must be nonnegative.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationName\": \"London\",\n  \"isCurrentLocation\": false,\n  \"preferenceOrder\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/locations"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/locations",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/locations/{{locationId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locationName\": \"Manchester\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/locations/{{locationId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/locations/{{locationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Experience",
+      "description": "Set candidateId before sending. Copy the id from the create response into experienceId. companyName, designation and startDate are required. Dates use YYYY-MM-DD. employmentType accepts Full-time, Part-time, Contract, Freelance or Internship.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Example Company\",\n  \"designation\": \"Developer\",\n  \"startDate\": \"2022-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/experience"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/experience",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/experience/{{experienceId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"designation\": \"Senior Developer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/experience/{{experienceId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/experience/{{experienceId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Education",
+      "description": "Set candidateId before sending. Copy the id from the create response into educationId. institutionName and degree are required.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institutionName\": \"Example University\",\n  \"degree\": \"BSc\",\n  \"passingYear\": 2020\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/education"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/education",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/education/{{educationId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"degree\": \"MSc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/education/{{educationId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/education/{{educationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Recognitions",
+      "description": "Set candidateId before sending. Copy the id from the create response into recognitionId. title is required; recognitionType accepts Certification, Award, Article, Badge, Recommendation or Course. isVerified is read-only.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Java Certificate\",\n  \"recognitionType\": \"Certification\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recognitions"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recognitions",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recognitions/{{recognitionId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Advanced Java Certificate\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recognitions/{{recognitionId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recognitions/{{recognitionId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Online profiles",
+      "description": "Set candidateId before sending. Copy the id from the create response into onlineProfileId. platformName and profileUrl are required; a candidate can have only one profile per platform. isVerified is read-only.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"platformName\": \"GitHub\",\n  \"profileUrl\": \"https://example.com/profile\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles/{{onlineProfileId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"profileUsername\": \"example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles/{{onlineProfileId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/online-profiles/{{onlineProfileId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Candidate Recommendations",
+      "description": "Set candidateId before sending. Copy the id from the create response into recommendationId. recommendationText is required, rating is 1-5, and relationship accepts Manager, Colleague, Client, HR or Other. isVerified is read-only.",
+      "item": [
+        {
+          "name": "1. Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recommendationText\": \"A great colleague\",\n  \"rating\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recommendations"
+          }
+        },
+        {
+          "name": "2. List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recommendations",
+            "description": "Returns all records in ID order."
+          }
+        },
+        {
+          "name": "3. Get",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recommendations/{{recommendationId}}"
+          }
+        },
+        {
+          "name": "4. Update",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/merge-patch+json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recommendationText\": \"An excellent colleague\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recommendations/{{recommendationId}}"
+          }
+        },
+        {
+          "name": "5. Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/{{candidateId}}/recommendations/{{recommendationId}}"
           }
         }
       ]
