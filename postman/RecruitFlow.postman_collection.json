@@ -97,6 +97,15 @@
             "url": "{{baseUrl}}/v1/candidates/search?skill=Java&skill=Spring&location=London&minExperience=3&maxExperience=8&preferredRole=Developer&maxNoticePeriod=30&page=0&size=20",
             "description": "All filters are optional and combined with AND. Repeat skill for multiple exact, case-insensitive names; a candidate must have every listed skill. q searches name or email by case-insensitive partial match; location searches currentLocation and preferredRole searches the candidate's preferredRole by case-insensitive partial match. minExperience and maxExperience are inclusive years; maxNoticePeriod is inclusive days. Missing values do not match range or text filters. Results are ordered by ID and paginated; page is zero-based and size is 1-100 (default 20). Text filters must not be blank. No authentication is configured."
           }
+        },
+        {
+          "name": "Full-text search candidates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v1/candidates/search?fullText=engineer&skill=Java&page=0&size=20",
+            "description": "MySQL full-text search for words in candidate name and email. MySQL tokenization and stopwords apply; short words or email fragments may not match. This filter combines with the other search filters using AND and results are ordered by ID, not relevance. The existing q parameter remains available for partial matching. H2 does not support this filter and returns 501."
+          }
         }
       ]
     },

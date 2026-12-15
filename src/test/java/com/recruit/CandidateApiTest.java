@@ -269,13 +269,13 @@ class CandidateApiTest {
         assertEquals(400, request("GET", "/search?skill=Java&skill=%20", null).statusCode());
     }
 
-    private JsonNode createSearchCandidate(String body) throws Exception {
+    JsonNode createSearchCandidate(String body) throws Exception {
         var response = request("POST", "/profile", body);
         assertEquals(201, response.statusCode(), response.body());
         return json.readTree(response.body());
     }
 
-    private JsonNode search(String path) throws Exception {
+    JsonNode search(String path) throws Exception {
         var response = request("GET", path, null);
         assertEquals(200, response.statusCode(), response.body());
         return json.readTree(response.body());
@@ -413,7 +413,7 @@ class CandidateApiTest {
         return json.readTree(response.body());
     }
 
-    private HttpResponse<String> request(String method, String path, String body) throws Exception {
+    HttpResponse<String> request(String method, String path, String body) throws Exception {
         return request(method, path, body, "application/json");
     }
 

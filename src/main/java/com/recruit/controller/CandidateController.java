@@ -45,12 +45,12 @@ public class CandidateController {
     }
 
     @GetMapping("/search")
-    public CandidatePageResponse search(@RequestParam(required = false) String q,
+    public CandidatePageResponse search(@RequestParam(required = false) String q, @RequestParam(required = false) String fullText,
             @RequestParam MultiValueMap<String, String> parameters, @RequestParam(required = false) String location,
             @RequestParam(required = false) Integer minExperience, @RequestParam(required = false) Integer maxExperience,
             @RequestParam(required = false) String preferredRole, @RequestParam(required = false) Integer maxNoticePeriod,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.search(new CandidateSearchCriteria(q, parameters.get("skill"), location, minExperience, maxExperience,
+        return service.search(new CandidateSearchCriteria(q, fullText, parameters.get("skill"), location, minExperience, maxExperience,
                 preferredRole, maxNoticePeriod), page, size);
     }
 

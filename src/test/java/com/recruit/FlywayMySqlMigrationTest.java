@@ -38,6 +38,7 @@ class FlywayMySqlMigrationTest {
                 legacyCreated = true;
                 statement.execute("CREATE TABLE `" + legacy + "`.candidates LIKE recruit_flow_test.candidates");
                 statement.execute("ALTER TABLE `" + legacy + "`.candidates DROP COLUMN version");
+                statement.execute("ALTER TABLE `" + legacy + "`.candidates DROP INDEX idx_candidates_fulltext");
                 statement.execute("INSERT INTO `" + legacy + "`.candidates "
                         + "(full_name,email,phone,gender,email_verified,phone_verified,willing_to_work,"
                         + "notice_period_days,willing_to_relocate,willing_to_travel_percentage,created_at,updated_at) "
@@ -65,6 +66,11 @@ class FlywayMySqlMigrationTest {
                     assertEquals("Existing Candidate", row.getString("full_name"));
                     assertEquals(0, row.getLong("version"));
                     assertFalse(row.next());
+                }
+                try (var row = statement.executeQuery("SELECT COUNT(*) FROM `" + legacy
+                        + "`.candidates WHERE MATCH(full_name, email) AGAINST ('Existing' IN NATURAL LANGUAGE MODE)")) {
+                    assertTrue(row.next());
+                    assertEquals(1, row.getInt(1));
                 }
                 try (var row = statement.executeQuery("SELECT version FROM `" + fresh + "`.candidates")) {
                     assertTrue(row.next());

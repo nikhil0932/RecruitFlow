@@ -19,6 +19,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,11 +34,13 @@ public class CandidateService {
     private final CandidateRepository repository;
     private final Validator validator;
     private final JsonMapper json;
+    private final JdbcTemplate jdbc;
 
-    public CandidateService(CandidateRepository repository, Validator validator, JsonMapper json) {
+    public CandidateService(CandidateRepository repository, Validator validator, JsonMapper json, JdbcTemplate jdbc) {
         this.repository = repository;
         this.validator = validator;
         this.json = json;
+        this.jdbc = jdbc;
     }
 
     @Transactional(readOnly = true)
@@ -49,6 +53,12 @@ public class CandidateService {
     public CandidatePageResponse search(CandidateSearchCriteria filters, int page, int size) {
         PageRequest pageRequest = pageRequest(page, size);
         String keyword = searchText(filters.q(), "q");
+        String fullText = searchText(filters.fullText(), "fullText");
+        if (fullText != null && !Boolean.TRUE.equals(jdbc.execute(
+                (ConnectionCallback<Boolean>) connection -> "MySQL".equalsIgnoreCase(
+                        connection.getMetaData().getDatabaseProductName())))) {
+            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Full-text search requires MySQL");
+        }
         List<String> skills = filters.skills() == null ? List.of()
                 : filters.skills().stream().map(skill -> searchText(skill, "skill")).distinct().toList();
         String location = searchText(filters.location(), "location");
@@ -68,6 +78,12 @@ public class CandidateService {
                 String pattern = containsPattern(keyword);
                 conditions.add(builder.or(builder.like(builder.lower(root.get("fullName")), pattern, '!'),
                         builder.like(builder.lower(root.get("email")), pattern, '!')));
+            }
+            if (fullText != null) {
+                conditions.add(builder.greaterThan(
+                        builder.function("candidate_full_text", Double.class,
+                                root.get("fullName"), root.get("email"), builder.literal(fullText)),
+                        0.0));
             }
             if (location != null) {
                 conditions.add(builder.like(builder.lower(root.get("currentLocation")), containsPattern(location), '!'));
