@@ -41,6 +41,7 @@ A Java REST API for managing and searching candidate information.
 Import the [Postman collection](postman/RecruitFlow.postman_collection.json).
 For example, list candidates at `http://localhost:8080/api/v1/candidates`.
 See the [technical design](DESIGN.md) for an overview of the application.
+See [AI usage](AI_USAGE.md) for the development process.
 
 ## Run tests
 
@@ -52,4 +53,4 @@ Tests use an in-memory H2 database by default; MySQL-specific tests are
 optional and run when `RUN_MYSQL_TESTS=true`.
 
 > The API has no authentication and is intended for local development.
-q
+

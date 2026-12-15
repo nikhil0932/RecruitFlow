@@ -56,13 +56,37 @@ input, `404` for missing records and `409` for conflicts. Automated tests
 cover API behavior and migrations using H2; additional MySQL tests are
 available. See the [run instructions](README.md).
 
-## Security and future growth
+## Security
 
 The current API has no authentication or authorization and is intended for
 local development. Before using real candidate data, add access controls and
 secure transport, and protect sensitive data and logs.
 
-As usage grows, measure slow queries and add appropriate indexes. Partial text
-search and loading an entire profile may become expensive, so consider
-paginating related records when needed. Scale application instances and
-database resources based on monitoring and load testing.
+## Scalability considerations
+
+### Current design
+
+- MySQL stores candidates and related records in separate tables; H2 is used
+  for tests.
+- The application runs as a single instance locally.
+- Candidate lists and search are paginated. MySQL full-text search has an
+  index on candidate name and email.
+
+### Stage 1: More users
+
+- Monitor performance, load-test the API and scale application instances and
+  MySQL resources as needed.
+- Review slow queries and add indexes based on actual search patterns.
+- Paginate related records if full profiles become too large.
+
+### Stage 2: More data
+
+- Consider caching frequently accessed data, with an invalidation strategy.
+- Optimize search based on measured query performance and requirements.
+- Consider database partitioning if data volume and query patterns justify it.
+
+### Stage 3: Larger deployment
+
+- Consider an API gateway for centralized access management.
+- Use events for workloads that benefit from asynchronous processing.
+- Consider a separate analytics store if reporting affects operational queries.
